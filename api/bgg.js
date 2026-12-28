@@ -21,10 +21,6 @@ const val = (x, k) => x?.[k]?.['@_value'];
 const text = x =>
   typeof x === 'object' ? x?.['#text'] ?? '' : x ?? '';
 
-// =====================================================
-// CONFIGURACIÓN DE SUPABASE
-// =====================================================
-
 const SUPABASE_URL = process.env.SUPABASE_URL
   ?.trim()
   .replace(/\/+$/, '');
@@ -33,7 +29,6 @@ const SUPABASE_KEY =
   process.env.SUPABASE_SECRET_KEY?.trim();
 
 async function db(path, options = {}) {
-
   if (!SUPABASE_URL || !SUPABASE_KEY) {
     throw new Error('Supabase no configurado');
   }
@@ -53,7 +48,6 @@ async function db(path, options = {}) {
   );
 
   const body = await response.text();
-
   let data = null;
 
   if (body) {
@@ -64,9 +58,7 @@ async function db(path, options = {}) {
     }
   }
 
-  // Mostrar el error real de Supabase
   if (!response.ok) {
-
     const table = path.split('?')[0];
 
     console.error('Error Supabase:', {
@@ -89,21 +81,13 @@ async function db(path, options = {}) {
   return data;
 }
 
-// =====================================================
-// UPSERT SEGURO SIN DUPLICADOS
-// =====================================================
-
 async function upsert(table, rows, conflict) {
-
   if (!rows.length) return [];
 
   const conflictFields = conflict.split(',');
-
-  // Evitar registros duplicados según la clave única
   const uniqueRows = new Map();
 
   for (const row of rows) {
-
     const key = conflictFields
       .map(field => row[field])
       .join('::');
@@ -127,19 +111,15 @@ async function upsert(table, rows, conflict) {
     `${rows.length - cleanRows.length} duplicados`
   );
 
-  // Guardar en bloques de 100
   for (let i = 0; i < cleanRows.length; i += 100) {
-
     await db(
       `${table}?on_conflict=${conflict}`,
       {
         method: 'POST',
-
         headers: {
           Prefer:
             'resolution=merge-duplicates,return=minimal'
         },
-
         body: JSON.stringify(
           cleanRows.slice(i, i + 100)
         )
@@ -149,19 +129,13 @@ async function upsert(table, rows, conflict) {
 }
 
 async function update(table, filters, values) {
-
   return db(`${table}?${filters}`, {
     method: 'PATCH',
     body: JSON.stringify(values)
   });
 }
 
-// =====================================================
-// PROCESAR JUEGOS DE BGG
-// =====================================================
-
 export function game(i) {
-
   const st = i.statistics?.ratings;
 
   const poll = arr(i.poll).find(
@@ -169,9 +143,7 @@ export function game(i) {
   );
 
   return {
-
     id: Number(i['@_id']),
-
     type: i['@_type'],
 
     links: arr(i.link)
@@ -195,21 +167,13 @@ export function game(i) {
       )?.['@_value'] ?? '',
 
     year: num(val(i, 'yearpublished')),
-
     min: num(val(i, 'minplayers')),
-
     max: num(val(i, 'maxplayers')),
-
     time: num(val(i, 'playingtime')),
-
     minTime: num(val(i, 'minplaytime')),
-
     maxTime: num(val(i, 'maxplaytime')),
-
     weight: num(val(st, 'averageweight')),
-
     rating: num(val(st, 'average')),
-
     image: i.thumbnail || i.image || null,
 
     mechanics: arr(i.link)
@@ -225,9 +189,7 @@ export function game(i) {
       .map(l => l['@_value']),
 
     poll: arr(poll?.results).map(r => ({
-
       players: r['@_numplayers'],
-
       votes: arr(r.result).map(v => ({
         label: v['@_value'],
         votes: num(v['@_numvotes']) || 0
@@ -236,18 +198,10 @@ export function game(i) {
   };
 }
 
-// =====================================================
-// PROCESAR COLECCIÓN DE BGG
-// =====================================================
-
 export function collection(i) {
-
   return {
-
     id: Number(i['@_objectid']),
-
     name: String(text(i.name)),
-
     owned: i.status?.['@_own'] === '1',
 
     expansion:
@@ -260,12 +214,7 @@ export function collection(i) {
   };
 }
 
-// =====================================================
-// LEER COLECCIÓN DESDE SUPABASE
-// =====================================================
-
 async function getCachedCollection(username, mode) {
-
   const users = await db(
     `bgg_users?username=eq.${encodeURIComponent(username)}` +
     '&select=username,last_sync,sync_status'
@@ -275,7 +224,6 @@ async function getCachedCollection(username, mode) {
 
   const user = users[0];
 
-  // Buscar una importación completa
   const history = await db(
     `sync_history?username=eq.${encodeURIComponent(username)}` +
     `&status=eq.${mode}_completed` +
@@ -300,13 +248,9 @@ async function getCachedCollection(username, mode) {
   if (!Array.isArray(rows)) return null;
 
   return {
-
     items: rows.map(r => ({
-
       id: r.game_id,
-
       name: r.games?.name || '',
-
       owned: r.owned,
 
       expansion:
@@ -320,41 +264,23 @@ async function getCachedCollection(username, mode) {
   };
 }
 
-// =====================================================
-// GUARDAR COLECCIÓN EN SUPABASE
-// =====================================================
-
 async function saveCollection(username, items, mode) {
-
-  // -------------------------------------------------
-  // ELIMINAR DUPLICADOS DE BGG
-  // -------------------------------------------------
-
   const uniqueGames = new Map();
 
   for (const g of items) {
-
     const previous = uniqueGames.get(g.id);
 
     if (previous) {
-
       uniqueGames.set(g.id, {
-
         ...previous,
 
-        // Si alguna entrada está marcada
-        // como propia, conservamos ese estado
         owned:
           previous.owned || g.owned,
 
-        // Conservar la última valoración
-        // disponible no vacía
         userRating:
           g.userRating ?? previous.userRating
       });
-
     } else {
-
       uniqueGames.set(g.id, g);
     }
   }
@@ -369,12 +295,7 @@ async function saveCollection(username, items, mode) {
   items = [...uniqueGames.values()];
 
   const now = new Date().toISOString();
-
   const encoded = encodeURIComponent(username);
-
-  // -------------------------------------------------
-  // CREAR USUARIO SI NO EXISTE
-  // -------------------------------------------------
 
   await upsert(
     'bgg_users',
@@ -391,20 +312,12 @@ async function saveCollection(username, items, mode) {
     }
   );
 
-  // -------------------------------------------------
-  // INICIAR HISTORIAL DE SINCRONIZACIÓN
-  // -------------------------------------------------
-
   const syncRows = await db('sync_history', {
-
     method: 'POST',
 
     body: JSON.stringify({
-
       username,
-
       started_at: now,
-
       status: 'running'
     })
   });
@@ -412,72 +325,66 @@ async function saveCollection(username, items, mode) {
   const syncId = syncRows?.[0]?.id;
 
   try {
-
-    // -----------------------------------------------
-    // RECUPERAR DATOS EXISTENTES
-    // -----------------------------------------------
-
     const existing = await db(
-
       `collections?username=eq.${encoded}` +
-
       '&select=game_id,owned,personal_rating' +
-
       '&limit=10000'
     );
 
     const existingMap = new Map(
-
       (existing || []).map(r => [
         r.game_id,
         r
       ])
     );
 
-    // -----------------------------------------------
-    // GUARDAR JUEGOS
-    // -----------------------------------------------
+    const knownGames = new Set();
 
-    // Primero guardamos los juegos mínimos.
-    // collections.game_id referencia games.bgg_id.
+    for (let i = 0; i < items.length; i += 100) {
+      const ids = items
+        .slice(i, i + 100)
+        .map(g => g.id);
+
+      if (!ids.length) continue;
+
+      const rows = await db(
+        `games?bgg_id=in.(${ids.join(',')})` +
+        '&select=bgg_id&limit=1000'
+      );
+
+      for (const row of rows || []) {
+        knownGames.add(Number(row.bgg_id));
+      }
+    }
 
     await upsert(
-
       'games',
 
-      items.map(g => ({
+      items
+        .filter(g => !knownGames.has(g.id))
+        .map(g => ({
+          bgg_id: g.id,
+          name: g.name || `BGG ${g.id}`,
 
-        bgg_id: g.id,
-
-        name: g.name || `BGG ${g.id}`,
-
-        game_type:
-          g.expansion
-            ? 'boardgameexpansion'
-            : 'boardgame'
-      })),
+          game_type:
+            g.expansion
+              ? 'boardgameexpansion'
+              : 'boardgame'
+        })),
 
       'bgg_id'
     );
 
     const incomingIds = new Set(
-
       items.map(g => g.id)
     );
 
-    // -----------------------------------------------
-    // PREPARAR COLECCIÓN Y VALORACIONES
-    // -----------------------------------------------
-
     const rows = items.map(g => {
-
       const previous =
         existingMap.get(g.id);
 
       return {
-
         username,
-
         game_id: g.id,
 
         owned:
@@ -495,73 +402,67 @@ async function saveCollection(username, items, mode) {
     });
 
     await upsert(
-
       'collections',
-
       rows,
-
       'username,game_id'
     );
 
-    // -----------------------------------------------
-    // DETECTAR JUEGOS ELIMINADOS DE LA COLECCIÓN
-    // -----------------------------------------------
-
     if (mode === 'collection') {
-
       const removed = (existing || [])
 
         .filter(r =>
-
           r.owned &&
-
           !incomingIds.has(r.game_id)
         )
 
         .map(r => ({
-
           username,
-
           game_id: r.game_id,
-
           owned: false,
-
           personal_rating: r.personal_rating,
-
           last_sync: now
         }));
 
       await upsert(
-
         'collections',
-
         removed,
-
         'username,game_id'
       );
     }
 
-    // -----------------------------------------------
-    // FINALIZAR SINCRONIZACIÓN
-    // -----------------------------------------------
+    if (mode === 'ratings') {
+      const removedRatings = (existing || [])
+
+        .filter(r =>
+          r.personal_rating != null &&
+          !incomingIds.has(r.game_id)
+        )
+
+        .map(r => ({
+          username,
+          game_id: r.game_id,
+          owned: r.owned ?? false,
+          personal_rating: null,
+          last_sync: now
+        }));
+
+      await upsert(
+        'collections',
+        removedRatings,
+        'username,game_id'
+      );
+    }
 
     await update(
-
       'bgg_users',
-
       `username=eq.${encoded}`,
-
       {
-
         last_sync: now,
-
         sync_status: 'ready',
 
         games_count:
           mode === 'collection'
-
             ? items.filter(g => g.owned).length
-
             : (existing || [])
                 .filter(r => r.owned).length,
 
@@ -570,114 +471,73 @@ async function saveCollection(username, items, mode) {
     );
 
     if (syncId) {
-
       await update(
-
         'sync_history',
-
         `id=eq.${syncId}`,
-
         {
-
           status: `${mode}_completed`,
-
           finished_at: now,
-
           games_processed: items.length
         }
       );
     }
 
     console.log(
-
       `${username}: ${mode} guardado correctamente`
     );
 
     return now;
 
   } catch (error) {
-
     console.error(
-
       `Error guardando ${mode} de ${username}:`,
-
       error.message
     );
 
-    // Marcar la sincronización como fallida,
-    // sin ocultar el error original.
-
     try {
-
       await update(
-
         'bgg_users',
-
         `username=eq.${encoded}`,
-
         {
-
           sync_status: 'error',
-
           updated_at: new Date().toISOString()
         }
       );
 
       if (syncId) {
-
         await update(
-
           'sync_history',
-
           `id=eq.${syncId}`,
-
           {
-
             status: 'error',
-
             finished_at: new Date().toISOString(),
-
             error_message: error.message
           }
         );
       }
 
     } catch (secondaryError) {
-
       console.error(
-
         'Error actualizando estado de sincronización:',
-
         secondaryError.message
       );
     }
 
-    // Conservar el error original
     throw error;
   }
 }
 
-// =====================================================
-// CONSULTAR BOARDGAMEGEEK
-// =====================================================
-
 async function fetchBGG(endpoint) {
-
   const token = process.env.BGG_TOKEN;
 
   if (!token) {
-
     throw new Error('Falta configurar BGG_TOKEN');
   }
 
   const response = await fetch(
-
     'https://boardgamegeek.com/xmlapi2/' + endpoint,
-
     {
-
       headers: {
-
         Authorization: 'Bearer ' + token
       },
 
@@ -686,14 +546,11 @@ async function fetchBGG(endpoint) {
   );
 
   if (response.status === 202) {
-
     return { pending: true };
   }
 
   if (!response.ok) {
-
     throw new Error(
-
       'BGG respondió con estado ' +
       response.status
     );
@@ -702,35 +559,24 @@ async function fetchBGG(endpoint) {
   const xml = await response.text();
 
   if (xml.length > 12000000) {
-
     throw new Error('Respuesta demasiado grande');
   }
 
   const data = parser.parse(xml);
 
   return {
-
     items: arr(data.items?.item)
   };
 }
 
-// =====================================================
-// HANDLER PRINCIPAL
-// =====================================================
-
 export default async function handler(req, res) {
-
   res.setHeader(
-
     'Cache-Control',
-
     'private, no-store'
   );
 
   if (req.method !== 'GET') {
-
     return res.status(405).json({
-
       error: 'Método no permitido'
     });
   }
@@ -739,50 +585,33 @@ export default async function handler(req, res) {
 
   try {
 
-    // -------------------------------------------------
-    // 1. BÚSQUEDA GENERAL
-    // -------------------------------------------------
-
     if (
-
       mode === 'search' &&
-
       typeof q === 'string' &&
-
       q.trim().length >= 2 &&
-
       q.length <= 100
     ) {
 
       const result = await fetchBGG(
-
         'search?type=boardgame&query=' +
-
         encodeURIComponent(q.trim())
       );
 
       if (result.pending) {
-
         res.setHeader('Retry-After', '5');
 
         return res.status(202).json({
-
           pending: true
         });
       }
 
       return res.json({
-
         items: result.items.map(i => ({
-
           id: Number(i['@_id']),
 
           name:
-
             arr(i.name).find(
-
               n => n['@_type'] === 'primary'
-
             )?.['@_value'] ?? '',
 
           year: num(val(i, 'yearpublished'))
@@ -790,212 +619,128 @@ export default async function handler(req, res) {
       });
     }
 
-    // -------------------------------------------------
-    // 2. DETALLES DE JUEGOS
-    // -------------------------------------------------
-
     if (
-
       mode === 'thing' &&
-
       typeof q === 'string' &&
-
       /^\d+(,\d+){0,19}$/.test(q)
     ) {
 
       const result = await fetchBGG(
-
         'thing?stats=1&id=' + q
       );
 
       if (result.pending) {
-
         res.setHeader('Retry-After', '5');
 
         return res.status(202).json({
-
           pending: true
         });
       }
 
       return res.json({
-
         items: result.items.map(game)
       });
     }
 
-    // -------------------------------------------------
-    // 3. COLECCIONES Y VALORACIONES
-    // -------------------------------------------------
-
     const collectionModes = [
-
       'collection',
-
       'ratings',
-
       'refresh'
     ];
 
     if (
-
       collectionModes.includes(mode) &&
-
       typeof q === 'string' &&
-
       /^[\w.-]{1,60}$/.test(q)
     ) {
 
-      // Evitar duplicados de usuario por mayúsculas
       const username = q.toLowerCase();
 
       const actualMode =
-
         mode === 'refresh'
-
           ? 'collection'
-
           : mode;
 
       const forceRefresh =
-
         mode === 'refresh' ||
-
         refresh === '1' ||
-
         refresh === 'true';
 
-      // -----------------------------------------------
-      // 3A. BUSCAR PRIMERO EN SUPABASE
-      // -----------------------------------------------
-
       if (!forceRefresh) {
-
         const cached = await getCachedCollection(
-
           username,
-
           actualMode
         );
 
         if (cached) {
-
           return res.json({
-
             items: cached.items,
-
             source: 'supabase',
-
             cached: true,
-
             lastSync: cached.lastSync,
-
             username
           });
         }
       }
 
-      // -----------------------------------------------
-      // 3B. SI NO EXISTE, CONSULTAR BGG
-      // -----------------------------------------------
-
       const endpoint =
-
         'collection?' +
-
         (actualMode === 'collection'
-
           ? 'own=1'
-
           : 'rated=1') +
-
         '&stats=1' +
-
         '&excludesubtype=boardgameexpansion' +
-
         '&username=' +
-
         encodeURIComponent(username);
 
       const result = await fetchBGG(endpoint);
 
-      // BGG puede tardar en preparar la colección.
-      // No guardar información incompleta.
-
       if (result.pending) {
-
         res.setHeader('Retry-After', '5');
 
         return res.status(202).json({
-
           pending: true,
-
           source: 'bgg',
-
           username
         });
       }
 
       const items = result.items
-
         .map(collection)
-
         .filter(g =>
-
           Number.isInteger(g.id) &&
-
           g.id > 0
         );
 
-      // -----------------------------------------------
-      // 3C. GUARDAR EN SUPABASE
-      // -----------------------------------------------
-
       const lastSync = await saveCollection(
-
         username,
-
         items,
-
         actualMode
       );
 
       return res.json({
-
         items,
-
         source: 'bgg',
-
         cached: false,
-
         lastSync,
-
         username,
-
         saved: true
       });
     }
 
     return res.status(400).json({
-
       error: 'Consulta no válida'
     });
 
   } catch (error) {
-
     console.error(
-
       'Meeple Match:',
-
       error.message
     );
 
     return res.status(502).json({
-
       error:
-
         error.message ||
-
         'No se pudo completar la consulta.'
     });
   }
