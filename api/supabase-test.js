@@ -1,6 +1,6 @@
 export default async function handler(req, res) {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SECRET_KEY;
+  const url = process.env.SUPABASE_URL?.trim().replace(/\/+$/, "");
+  const key = process.env.SUPABASE_SECRET_KEY?.trim();
 
   if (!url || !key) {
     return res.status(500).json({
@@ -19,16 +19,22 @@ export default async function handler(req, res) {
       }
     );
 
+    const data = await response.json();
+
     if (!response.ok) {
-      return res.status(500).json({
+      return res.status(response.status).json({
         error: "Error de conexión",
-        status: response.status
+        status: response.status,
+        code: data.code,
+        message: data.message,
+        hint: data.hint
       });
     }
 
     return res.status(200).json({
       success: true,
-      message: "Vercel conectado correctamente a Supabase"
+      message: "Vercel conectado correctamente a Supabase",
+      data: data
     });
 
   } catch (error) {
