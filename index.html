@@ -51,6 +51,47 @@ const norm=u=>String(u).trim().toLowerCase();
 collections=Object.fromEntries(Object.entries(collections).map(([u,c])=>[norm(u),c]));
 function membersOf(){return activeGroup?[...new Set(activeGroup.members.map(norm))]:[]}
 function syncSelection(){selected=queue.filter(u=>collections[u]);loaded=[...selected]}
+let groupHydration=0;
+function autoPlayers(){
+ if(mode==='group'){
+  $('#players').value=queue.length?String(queue.length):'';
+ }
+}
+async function hydrateGroup(groupId,users){
+ const run=++groupHydration;
+ const members=[...new Set(users.map(norm))];
+ const log={};
+ const show=()=>{
+  if(run!==groupHydration||activeGroup?.id!==groupId)return;
+  $('#progress').innerHTML=Object.entries(log).map(([u,m])=>`<small>${esc(u)}: ${esc(m)}</small>`).join('');
+  drawMembers();people();refresh();
+ };
+ for(let i=0;i<members.length;i+=3){
+  await Promise.all(members.slice(i,i+3).map(async user=>{
+   try{
+    log[user]='Consultando Supabase…';show();
+    const [snapshot]=await api('groupcache',user);
+    if(!snapshot){log[user]='Sin importación completa en Supabase; pendiente.';return;}
+    if(snapshot.missing.length){
+     log[user]=`Faltan ${snapshot.missing.length} detalles; usa Cargar pendientes.`;
+     return;
+    }
+    const games=snapshot.details;
+    const ratings=Object.fromEntries([...snapshot.collection,...snapshot.ratings]
+     .filter(x=>x.userRating!=null&&!x.expansion).map(x=>[x.id,x.userRating]));
+    collections[user]={games,ratings,updatedAt:new Date().toISOString()};
+    hydrated[user]=Date.now();save();syncSelection();
+    log[user]=`Supabase · ${games.length} juegos · ${Object.keys(ratings).length} notas`;
+   }catch(e){log[user]='Error leyendo caché: '+e.message;}
+   finally{show();}
+  }));
+ }
+ if(run===groupHydration&&activeGroup?.id===groupId){
+  syncSelection();show();
+  status.textContent='Caché compartida consultada. Marca quién juega hoy.';
+ }
+}
+
 function closeMenus(){document.querySelectorAll('.group-menu[open],.member-menu[open]').forEach(x=>x.open=false)}
 document.addEventListener('click',e=>{if(!e.target.closest('.group-menu,.member-menu'))closeMenus()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
@@ -60,26 +101,26 @@ function drawGroups(){
 }
 function openGroup(id){
  activeGroup=groups.find(g=>g.id===id);if(!activeGroup)return;
- queue=[];selected=[];loaded=[];
+ queue=[];selected=[];loaded=[];autoPlayers();
  $('#activeGroup').classList.remove('hide');$('#groupName').textContent=activeGroup.name;
  $('#progress').innerHTML='';drawGroups();drawMembers();people();refresh();
  status.textContent='Marca quién juega hoy.';
  // Releer la caché compartida de Supabase al abrir otro grupo.
  // Sin forzar BGG; sólo usuarios que ya tenían datos en este navegador.
- const cached=membersOf().filter(u=>collections[u]&&Date.now()-(hydrated[u]||0)>60000);
- if(cached.length&&!loading)loadUsers(cached,false);
+ // Todos los miembros, también los que nunca se han abierto en este navegador.
+ hydrateGroup(activeGroup.id,membersOf());
 }
 function drawMembers(){
  if(!activeGroup){$('#members').innerHTML='';return}
  $('#members').innerHTML=membersOf().map(u=>`<div class="member-row"><label class="member-check"><input type="checkbox" data-attendee="${esc(u)}" ${queue.includes(u)?'checked':''}><span>${esc(u)}</span></label><span class="member-state">${collections[u]?'Cargado':'Pendiente'}</span><details class="member-menu"><summary aria-label="Opciones de ${esc(u)}">⋮</summary><div class="menu-pop"><button type="button" data-member-update="${esc(u)}">${collections[u]?'Actualizar':'Cargar'} ${esc(u)}</button><button type="button" class="danger" data-member-remove="${esc(u)}">Eliminar del grupo</button></div></details></div>`).join('')||'<p class="muted">Añade miembros al grupo.</p>';
- $('#members').querySelectorAll('[data-attendee]').forEach(b=>b.onchange=()=>{queue=b.checked?[...new Set([...queue,b.dataset.attendee])]:queue.filter(u=>u!==b.dataset.attendee);syncSelection();people();refresh()});
+ $('#members').querySelectorAll('[data-attendee]').forEach(b=>b.onchange=()=>{queue=b.checked?[...new Set([...queue,b.dataset.attendee])]:queue.filter(u=>u!==b.dataset.attendee);syncSelection();autoPlayers();people();refresh()});
  $('#members').querySelectorAll('[data-member-update]').forEach(b=>b.onclick=()=>{closeMenus();loadUsers([b.dataset.memberUpdate],true)});
- $('#members').querySelectorAll('[data-member-remove]').forEach(b=>b.onclick=async()=>{const u=b.dataset.memberRemove;if(!confirm('¿Eliminar '+u+' de este grupo?'))return;try{await groupApi('PATCH',{id:activeGroup.id,remove:u});activeGroup.members=activeGroup.members.filter(x=>norm(x)!==u);queue=queue.filter(x=>x!==u);syncSelection();drawMembers();drawGroups();people();refresh()}catch(e){status.textContent=e.message}});
+ $('#members').querySelectorAll('[data-member-remove]').forEach(b=>b.onclick=async()=>{const u=b.dataset.memberRemove;if(!confirm('¿Eliminar '+u+' de este grupo?'))return;try{await groupApi('PATCH',{id:activeGroup.id,remove:u});activeGroup.members=activeGroup.members.filter(x=>norm(x)!==u);queue=queue.filter(x=>x!==u);syncSelection();autoPlayers();drawMembers();drawGroups();people();refresh()}catch(e){status.textContent=e.message}});
 }
 $('#renameGroup').onclick=async()=>{if(!activeGroup)return;const name=prompt('Nuevo nombre del grupo',activeGroup.name);closeMenus();if(name===null||!name.trim())return;try{await groupApi('PATCH',{id:activeGroup.id,name:name.trim()});activeGroup.name=name.trim();$('#groupName').textContent=activeGroup.name;await getGroups()}catch(e){status.textContent=e.message}};
-$('#deleteGroup').onclick=async()=>{if(!activeGroup||!confirm('¿Eliminar este grupo? No se borrarán las colecciones de sus usuarios.'))return;const id=activeGroup.id;closeMenus();try{await groupApi('DELETE',{id});if(activeGroup?.id===id){activeGroup=null;queue=[];selected=[];loaded=[];$('#activeGroup').classList.add('hide');refresh()}await getGroups()}catch(e){status.textContent=e.message}};
+$('#deleteGroup').onclick=async()=>{if(!activeGroup||!confirm('¿Eliminar este grupo? No se borrarán las colecciones de sus usuarios.'))return;const id=activeGroup.id;closeMenus();try{await groupApi('DELETE',{id});if(activeGroup?.id===id){activeGroup=null;groupHydration++;queue=[];selected=[];loaded=[];autoPlayers();$('#activeGroup').classList.add('hide');refresh()}await getGroups()}catch(e){status.textContent=e.message}};
 $('#newGroup').onsubmit=async e=>{e.preventDefault();try{const g=await groupApi('POST',{name:new FormData(e.target).get('name')});e.target.reset();await getGroups();openGroup(g.id)}catch(x){status.textContent=x.message}};
-$('#addMember').onsubmit=async e=>{e.preventDefault();const u=norm(new FormData(e.target).get('username'));if(!/^[\w.-]{1,60}$/.test(u)){status.textContent='Usuario BGG no válido';return}try{await groupApi('PATCH',{id:activeGroup.id,username:u});if(!membersOf().includes(u))activeGroup.members.push(u);queue=[...new Set([...queue,u])];syncSelection();e.target.reset();drawMembers();drawGroups();people();refresh()}catch(x){status.textContent=x.message}};
+$('#addMember').onsubmit=async e=>{e.preventDefault();const u=norm(new FormData(e.target).get('username'));if(!/^[\w.-]{1,60}$/.test(u)){status.textContent='Usuario BGG no válido';return}try{await groupApi('PATCH',{id:activeGroup.id,username:u});if(!membersOf().includes(u))activeGroup.members.push(u);queue=[...new Set([...queue,u])];syncSelection();e.target.reset();autoPlayers();drawMembers();drawGroups();people();refresh()}catch(x){status.textContent=x.message}};
 function bestPlayers(g){const poll=pollCache[g.id];if(!poll||!poll.length)return [];const scores=poll.filter(x=>x.total>0);if(!scores.length)return [];const max=Math.max(...scores.map(x=>x.best/x.total));return scores.filter(x=>Math.abs(x.best/x.total-max)<1e-10).map(x=>x.players)}
 function perfect(g,n){return (g.versions||[g]).some(v=>bestPlayers(v).includes(String(n)))}
 async function loadPolls(){
@@ -101,7 +142,7 @@ function refresh(){randomId=null;buildPool();render();if($('#perfect').checked&&
 function setMode(m){mode=m;$('#participationLabel').classList.toggle('hide',m!=='group');$('#general').classList.toggle('active',m==='general');$('#group').classList.toggle('active',m==='group');$('#generalPanel').classList.toggle('hide',m!=='general');$('#groupPanel').classList.toggle('hide',m!=='group');status.textContent=m==='general'?'Busca por nombre en BGG.':'Selecciona los asistentes.';refresh()}
 $('#general').onclick=()=>setMode('general');$('#group').onclick=()=>setMode('group');
 $('#search').onsubmit=async e=>{e.preventDefault();status.textContent='Buscando en BGG…';try{const s=await api('search',new FormData(e.target).get('q'));general=s.length?await api('thing',s.slice(0,20).map(x=>x.id).join(',')):[];save();refresh();status.textContent=`${general.length} juegos cargados.`}catch(x){status.textContent=x.message}};
-$('#collection').onsubmit=e=>{e.preventDefault();const user=norm(new FormData(e.target).get('q'));if(!/^[\w.-]{1,60}$/.test(user)){status.textContent='Nombre de usuario no válido.';return}if(!membersOf().includes(user)){status.textContent='Añade primero este usuario como miembro del grupo.';return}if(!queue.includes(user))queue.push(user);selected=queue.filter(u=>collections[u]);loaded=[...selected];e.target.reset();people();refresh();status.textContent=queue.length+' jugadores preparados. Pulsa Cargar colecciones y valoraciones.'};
+$('#collection').onsubmit=e=>{e.preventDefault();const user=norm(new FormData(e.target).get('q'));if(!/^[\w.-]{1,60}$/.test(user)){status.textContent='Nombre de usuario no válido.';return}if(!membersOf().includes(user)){status.textContent='Añade primero este usuario como miembro del grupo.';return}if(!queue.includes(user))queue.push(user);selected=queue.filter(u=>collections[u]);loaded=[...selected];e.target.reset();autoPlayers();people();refresh();status.textContent=queue.length+' jugadores preparados. Pulsa Cargar colecciones y valoraciones.'};
 
 let loading=false;
 async function loadUsers(users,force=false){
@@ -144,5 +185,5 @@ async function loadUsers(users,force=false){
 $('#updateSelected').onclick=()=>{closeMenus();loadUsers([...queue],true)};
 $('#updateAll').onclick=()=>{closeMenus();loadUsers(membersOf(),true)};
 $('#loadUsers').onclick=()=>{closeMenus();loadUsers(membersOf().filter(u=>!collections[u]),false)};
-$('#perfect').onchange=refresh;$('#scope').onchange=refresh;$('#participation').onchange=refresh;document.querySelectorAll('.filters input,#sort').forEach(x=>x.oninput=refresh);$('#random').onclick=()=>{const f=filtered();if(f.length){randomId=f[Math.floor(Math.random()*f.length)].id;render()}};$('#reset').onclick=()=>{document.querySelectorAll('.filters input').forEach(x=>x.value='');$('#participation').value='0';$('#perfect').checked=false;refresh()};setMode('group');people();getGroups();
+$('#perfect').onchange=refresh;$('#scope').onchange=refresh;$('#participation').onchange=refresh;document.querySelectorAll('.filters input,#sort').forEach(x=>x.oninput=refresh);$('#random').onclick=()=>{const f=filtered();if(f.length){randomId=f[Math.floor(Math.random()*f.length)].id;render()}};$('#reset').onclick=()=>{document.querySelectorAll('.filters input').forEach(x=>x.value='');$('#participation').value='0';$('#perfect').checked=false;autoPlayers();refresh()};setMode('group');people();getGroups();
 </script></html>
