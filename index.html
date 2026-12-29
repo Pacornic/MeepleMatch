@@ -26,7 +26,7 @@
 #progress:not(:empty){margin:10px 0}
 @media(max-width:500px){.member-check{gap:9px}.member-state{font-size:11px}.menu-pop{min-width:220px}}
 .player-ranking{margin-top:12px}.player-row{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.82rem;margin-top:5px}.player-row>span:first-child{min-width:80px}.player-yes{color:#a7e4c2}.player-no{color:#e9a5a5}
-</style><h1>🎲 Meeple Match</h1><p class="muted">¿Qué sacamos a mesa?</p>
+.player-summary{display:flex;flex-direction:column;gap:7px;margin-top:12px}.player-pick{display:flex;align-items:flex-start;gap:9px}.player-pick>span:last-child{display:flex;flex-direction:column;gap:1px}.player-pick small{font-size:.82em;color:var(--muted,#aab7ba)}.player-icon{font-size:1.05em;line-height:1.35}.best-icon{color:#e8c66a}.worst-icon{color:#e9a5a5}</style><h1>🎲 Meeple Match</h1><p class="muted">¿Qué sacamos a mesa?</p>
 <div class="tabs"><button id="group" class="active">👥 Amigos</button><button id="general">🌍 Explorar BGG</button></div>
 <section id="generalPanel" class="panel hide"><h2>Explorar BoardGameGeek</h2><form id="search"><input class="grow" name="q" placeholder="Buscar juego en BGG" required minlength="2"><button>Buscar</button></form><small>Esta versión busca por nombre y filtra los resultados cargados; no recorre todavía todo el ranking BGG.</small></section>
 <section id="groupPanel" class="panel"><h2>Mis grupos</h2><form id="newGroup"><input name="name" class="grow" placeholder="Nombre del grupo" required maxlength="80"><button>Crear grupo</button></form><div id="groupsList"></div><div id="activeGroup" class="hide"><div class="group-head"><h2 id="groupName"></h2><details class="group-menu"><summary aria-label="Opciones del grupo" title="Opciones del grupo">⋮</summary><div class="menu-pop"><button type="button" id="renameGroup">✏️ Renombrar grupo</button><button type="button" id="updateSelected">🔄 Actualizar asistentes seleccionados</button><button type="button" id="updateAll">🔄 Actualizar todos los miembros</button><button type="button" id="loadUsers">📥 Cargar únicamente pendientes</button><button type="button" id="deleteGroup" class="danger">🗑 Eliminar grupo</button></div></details></div><h3>Miembros del grupo</h3><div id="members"></div><form id="addMember"><input name="username" placeholder="Usuario público de BGG" required><button>Añadir miembro</button></form><h3>¿Quién juega hoy?</h3><form id="collection"><input class="grow" name="q" placeholder="Usuario público de BGG" required><button>Añadir jugador</button></form><div id="people"></div><div id="progress"></div><label>Juegos disponibles<select id="scope"><option value="union">En la colección de cualquiera de los asistentes</option><option value="all">En la colección de todos los asistentes</option></select></label><small>Añade primero a todos los asistentes. Después carga sus colecciones y notas con un solo botón. Las expansiones no se consideran juegos independientes. Las reimplementaciones enlazadas se agrupan; cada jugador cuenta una sola vez.</small></div></section>
@@ -142,9 +142,26 @@ const pollHasBreakdown=p=>Array.isArray(p)&&p.every(x=>Number.isFinite(x.recomme
 function playerRanking(g){
  const p=pollCache[g.id];
  if(!pollHasBreakdown(p)||!p.length)return Object.prototype.hasOwnProperty.call(pollCache,g.id)?'<small class="muted">Recomendación BGG: sin datos disponibles.</small>':'<small class="muted poll-pending">Cargando recomendación BGG…</small>';
- const rows=p.filter(x=>x.total>0).map(x=>({...x,yes:100*(x.best+x.recommended)/x.total,no:100*x.notRecommended/x.total,bestPct:100*x.best/x.total})).sort((a,b)=>b.yes-a.yes||b.bestPct-a.bestPct||a.no-b.no);
- if(!rows.length)return '<small class="muted">Recomendación BGG: sin votos.</small>';
- return `<div class="player-ranking"><small><b>Número de jugadores · BGG</b></small>${rows.map((x,i)=>`<div class="player-row"><span>${esc(x.players)} jugadores</span><span class="player-yes">✓ ${Math.round(x.yes)}% recomendado</span><span class="player-no">✕ ${Math.round(x.no)}% no recomendado</span></div>`).join('')}</div>`;
+ const min=Number(g.min),max=Number(g.max);
+ const rows=p.filter(x=>{
+  const label=String(x.players??'').trim();
+  if(!/^\d+$/.test(label))return false;
+  const n=Number(label);
+  return Number.isFinite(min)&&Number.isFinite(max)&&n>=min&&n<=max&&Number(x.total)>0;
+ }).map(x=>({...x,players:Number(x.players),yes:100*(Number(x.best)+Number(x.recommended))/Number(x.total),no:100*Number(x.notRecommended)/Number(x.total)}));
+ if(!rows.length)return '<small class="muted">Recomendación BGG: sin votos dentro del rango de jugadores.</small>';
+ const highest=Math.max(...rows.map(x=>x.yes));
+ const lowest=Math.min(...rows.map(x=>x.yes));
+ const best=rows.filter(x=>Math.abs(x.yes-highest)<0.000001).sort((a,b)=>a.players-b.players);
+ const worst=rows.filter(x=>Math.abs(x.yes-lowest)<0.000001).sort((a,b)=>a.players-b.players);
+ const pct=n=>Math.round(n)+'%';
+ const playerLabel=n=>`${n} ${n===1?'jugador':'jugadores'}`;
+ const bestText=best.map(x=>playerLabel(x.players)).join(', ');
+ const bestPct=pct(highest);
+ const bestLine=`<div class="player-pick"><span class="player-icon best-icon">★</span><span><b>Mejor: ${bestText}</b><small>${bestPct} recomendado</small></span></div>`;
+ const hasDistinctWorst=lowest<highest-0.000001;
+ const worstLine=hasDistinctWorst?`<div class="player-pick"><span class="player-icon worst-icon">↓</span><span><b>Peor: ${worst.map(x=>playerLabel(x.players)).join(', ')}</b><small>${pct(lowest)} recomendado · ${pct(100-lowest)} no recomendado</small></span></div>`:'';
+ return `<div class="player-summary">${bestLine}${worstLine}</div>`;
 }
 let displayPollBusy=false;
 async function loadVisiblePolls(ids){
