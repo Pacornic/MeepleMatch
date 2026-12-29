@@ -780,9 +780,9 @@ export default async function handler(req, res) {
 
   try {
   if(mode==='groupcache' && typeof q==='string' && /^[\\w.-]{1,60}$/.test(q)){
-    const snapshot=await cachedSnapshot(q.toLowerCase());
-    return res.json({items:snapshot?[snapshot]:[]});
-  }
+  const snapshot=await cachedSnapshot(q.toLowerCase());
+  return res.json({items:snapshot?[snapshot]:[]});
+}
 
 
     // -------------------------------------------------
