@@ -779,21 +779,32 @@ export default async function handler(req, res) {
   const { mode, q, refresh } = req.query;
 
   try {
-if (
-  mode === 'groupcache' &&
-  typeof q === 'string' &&
-  q.trim().length > 0 &&
-  q.trim().length <= 60
-) {
-  const snapshot = await cachedSnapshot(
-    q.trim().toLowerCase()
-  );
+  if(mode==='groupcache' && typeof q==='string' && /^[\w.-]{1,60}$/.test(q)){
+    const snapshot=await cachedSnapshot(q.toLowerCase());
+    return res.json({items:snapshot?[snapshot]:[]});
+  }
 
-  return res.json({
-    items: snapshot ? [snapshot] : []
-  });
-}
 
+    // Descubrimiento sin nombre: detalles ya compartidos + lista Hot oficial.
+    // Es una muestra acotada, no un índice completo de BGG.
+    if(mode==='discover'){
+      const rows=await db(`games?metadata_complete=eq.true&game_type=eq.boardgame&select=${gameSelect}&order=bgg_rating.desc.nullslast&limit=500`);
+      const cached=rows.map(cachedGame);
+      const hot=await fetchBGG('hot?type=boardgame');
+      if(hot.pending){res.setHeader('Retry-After','5');return res.status(202).json({pending:true});}
+      const hotIds=[...new Set(hot.items.map(i=>Number(i['@_id'])).filter(Number.isInteger))].slice(0,20);
+      const known=new Set(cached.map(g=>g.id));
+      const missing=hotIds.filter(id=>!known.has(id));
+      let fetched=[];
+      if(missing.length){
+        const details=await fetchBGG('thing?stats=1&id='+missing.join(','));
+        if(details.pending){res.setHeader('Retry-After','5');return res.status(202).json({pending:true});}
+        fetched=details.items.map(game).filter(g=>g.type==='boardgame');
+        if(fetched.length)await storeDetails(fetched);
+      }
+      const merged=new Map([...cached,...fetched].map(g=>[g.id,g]));
+      return res.json({items:[...merged.values()]});
+    }
 
     // -------------------------------------------------
     // 1. BÚSQUEDA GENERAL
