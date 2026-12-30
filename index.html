@@ -26,11 +26,16 @@
 #progress:not(:empty){margin:10px 0}
 @media(max-width:500px){.member-check{gap:9px}.member-state{font-size:11px}.menu-pop{min-width:220px}}
 .player-ranking{margin-top:12px}.player-row{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.82rem;margin-top:5px}.player-row>span:first-child{min-width:80px}.player-yes{color:#a7e4c2}.player-no{color:#e9a5a5}
-.scope-check{display:flex;align-items:center;gap:10px;grid-template-columns:none;font-weight:600}.scope-check input{width:24px;height:24px;accent-color:var(--accent)}.search-panel>label:not(.scope-check){margin-top:14px}.search-panel input[type=text],#gameName{width:100%}#groupOptions{margin-top:12px}#groupPanel{margin:12px 0}#groupPanel>summary{cursor:pointer;font-weight:600}.player-summary{display:flex;flex-direction:column;gap:7px;margin-top:12px}.player-pick{display:flex;align-items:flex-start;gap:9px}.player-pick>span:last-child{display:flex;flex-direction:column;gap:1px}.player-pick small{font-size:.82em;color:var(--muted,#aab7ba)}.player-icon{font-size:1.05em;line-height:1.35}.best-icon{color:#e8c66a}.worst-icon{color:#e9a5a5}</style><h1>🎲 Meeple Match</h1><p class="muted">¿Qué sacamos a mesa?</p>
-<div class="panel"><h2>1. Filtros</h2><div class="filters"><label>Jugadores<input id="players" type="number" min="1" max="100" placeholder="4"></label><label style="display:flex;align-items:center;gap:7px;align-self:end"><input id="perfect" type="checkbox" style="width:auto"> Número perfecto (BGG)</label><label>Peso mín.<input id="wmin" type="number" step="0.01" min="1" max="5" placeholder="2,75"></label><label>Peso máx.<input id="wmax" type="number" step="0.01" min="1" max="5" placeholder="3,55"></label><label>Máx. minutos<input id="time" type="number" min="1" placeholder="90"></label><label>Nota BGG mín.<input id="rating" type="number" min="1" max="10" step="0.1" placeholder="7,5"></label><label>Nota grupo mín.<input id="groupRating" type="number" min="1" max="10" step="0.1" placeholder="7,5"></label></div><div class="toolbar"><label id="participationLabel" class="hide">Participación del grupo<select id="participation"><option value="0">Todas las valoraciones disponibles</option><option value="25">Mínimo 25 % de participación</option><option value="50">Mínimo 50 % de participación</option><option value="75">Mínimo 75 % de participación</option><option value="100">100 % de participación</option></select></label><label>Ordenar<select id="sort"><option value="group">Nota media del grupo</option><option value="bgg">Nota BGG</option><option value="time">Menor duración</option><option value="name">Nombre</option></select></label><button id="random">Sorpréndeme</button><button id="reset">Limpiar filtros</button></div><small>Nota del grupo = media aritmética de las valoraciones personales disponibles, no de la nota global BGG. Sin nota personal no se considera un 0.</small><label>Nombre del juego (opcional)<input id="gameName" placeholder="Ej. Brass, Azul, Terraforming Mars…" maxlength="100"></label></div>
+.scope-check{display:flex;align-items:center;gap:10px;grid-template-columns:none;font-weight:600}.scope-check input{width:24px;height:24px;accent-color:var(--accent)}#recentGroups{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#attendeeMenu{display:inline-block;margin-bottom:12px}#attendeeMenu .menu-pop{right:auto;left:0;max-height:65vh;overflow:auto}#members{min-width:220px}.search-panel>label:not(.scope-check){margin-top:14px}.search-panel input[type=text],#gameName{width:100%}#groupOptions{margin-top:12px}#groupPanel{margin:12px 0}#groupPanel>summary{cursor:pointer;font-weight:600}.player-summary{display:flex;flex-direction:column;gap:7px;margin-top:12px}.player-pick{display:flex;align-items:flex-start;gap:9px}.player-pick>span:last-child{display:flex;flex-direction:column;gap:1px}.player-pick small{font-size:.82em;color:var(--muted,#aab7ba)}.player-icon{font-size:1.05em;line-height:1.35}.best-icon{color:#e8c66a}.worst-icon{color:#e9a5a5}.weight-presets{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%;margin-top:8px}.weight-presets button{min-height:36px;padding:6px 12px;font-size:.88rem}.weight-presets button.active{background:var(--accent);color:#10251c;border-color:var(--accent)}</style><h1>🎲 Meeple Match</h1><p class="muted">¿Qué sacamos a mesa?</p>
+<div class="panel"><h2>1. Filtros</h2><div class="filters"><label>Jugadores<input id="players" type="number" min="1" max="100" placeholder="4"></label><label style="display:flex;align-items:center;gap:7px;align-self:end"><input id="perfect" type="checkbox" style="width:auto"> Número perfecto (BGG)</label><div class="weight-presets" aria-label="Filtros de peso predefinidos">
+<button type="button" data-weight="filler" aria-pressed="false">Filler</button>
+<button type="button" data-weight="family" aria-pressed="false">Familiar</button>
+<button type="button" data-weight="medium" aria-pressed="false">Euro medio</button>
+<button type="button" data-weight="heavy" aria-pressed="false">Euro duro</button>
+</div><label>Peso mín.<input id="wmin" type="number" step="0.01" min="1" max="5" placeholder="2,75"></label><label>Peso máx.<input id="wmax" type="number" step="0.01" min="1" max="5" placeholder="3,55"></label><label>Máx. minutos<input id="time" type="number" min="1" placeholder="90"></label><label>Nota BGG mín.<input id="rating" type="number" min="1" max="10" step="0.1" placeholder="7,5"></label><label>Nota grupo mín.<input id="groupRating" type="number" min="1" max="10" step="0.1" placeholder="7,5"></label></div><div class="toolbar"><label id="participationLabel" class="hide">Participación del grupo<select id="participation"><option value="0">Todas las valoraciones disponibles</option><option value="25">Mínimo 25 % de participación</option><option value="50">Mínimo 50 % de participación</option><option value="75">Mínimo 75 % de participación</option><option value="100">100 % de participación</option></select></label><label>Ordenar<select id="sort"><option value="group">Nota media del grupo</option><option value="bgg">Nota BGG</option><option value="time">Menor duración</option><option value="name">Nombre</option></select></label><button id="random">Sorpréndeme</button><button id="reset">Limpiar filtros</button></div><small>Nota del grupo = media aritmética de las valoraciones personales disponibles, no de la nota global BGG. Sin nota personal no se considera un 0.</small><label>Nombre del juego (opcional)<input id="gameName" placeholder="Ej. Brass, Azul, Terraforming Mars…" maxlength="100"></label></div>
 
 <div class="panel search-panel"><h2>2. Quiénes juegan</h2>
-<details id="groupPanel"><summary>Configurar grupo y asistentes</summary><h2>Mis grupos</h2><form id="newGroup"><input name="name" class="grow" placeholder="Nombre del grupo" required maxlength="80"><button>Crear grupo</button></form><div id="groupsList"></div><div id="activeGroup" class="hide"><div class="group-head"><h2 id="groupName"></h2><details class="group-menu"><summary aria-label="Opciones del grupo" title="Opciones del grupo">⋮</summary><div class="menu-pop"><button type="button" id="renameGroup">✏️ Renombrar grupo</button><button type="button" id="updateSelected">🔄 Actualizar asistentes seleccionados</button><button type="button" id="updateAll">🔄 Actualizar todos los miembros</button><button type="button" id="loadUsers">📥 Cargar únicamente pendientes</button><button type="button" id="deleteGroup" class="danger">🗑 Eliminar grupo</button></div></details></div><h3>Miembros del grupo</h3><div id="members"></div><form id="addMember"><input name="username" placeholder="Usuario público de BGG" required><button>Añadir miembro</button></form><h3>¿Quién juega hoy?</h3><form id="collection"><input class="grow" name="q" placeholder="Usuario público de BGG" required><button>Añadir jugador</button></form><div id="people"></div><div id="progress"></div><small>Añade primero a todos los asistentes. Después carga sus colecciones y notas con un solo botón. Las expansiones no se consideran juegos independientes. Las reimplementaciones enlazadas se agrupan; cada jugador cuenta una sola vez.</small></div></details>
+<div id="recentGroups"></div><details id="attendeeMenu" class="member-menu hide"><summary aria-label="Seleccionar asistentes">⋮</summary><div class="menu-pop"><strong>¿Quién juega hoy?</strong><div id="members"></div></div></details><details id="groupPanel"><summary>Grupos</summary><form id="newGroup"><input name="name" class="grow" placeholder="Nombre del grupo" required maxlength="80"><button>Crear grupo</button></form><div id="groupsList"></div><div id="activeGroup" class="hide"><div class="group-head"><h2 id="groupName"></h2><details class="group-menu"><summary aria-label="Opciones del grupo" title="Opciones del grupo">⋮</summary><div class="menu-pop"><button type="button" id="renameGroup">✏️ Renombrar grupo</button><button type="button" id="updateSelected">🔄 Actualizar asistentes seleccionados</button><button type="button" id="updateAll">🔄 Actualizar todos los miembros</button><button type="button" id="loadUsers">📥 Cargar únicamente pendientes</button><button type="button" id="deleteGroup" class="danger">🗑 Eliminar grupo</button></div></details></div><h3>Gestionar miembros</h3><form id="addMember"><input name="username" placeholder="Usuario público de BGG" required><button>Añadir miembro</button></form><form id="collection"><input class="grow" name="q" placeholder="Usuario público de BGG" required><button>Añadir jugador</button></form><div id="people"></div><div id="progress"></div><small>Añade primero a todos los asistentes. Después carga sus colecciones y notas con un solo botón. Las expansiones no se consideran juegos independientes. Las reimplementaciones enlazadas se agrupan; cada jugador cuenta una sola vez.</small></div></details>
 <label class="scope-check"><input id="collectionOnly" type="checkbox" checked> Solo juegos de nuestras colecciones</label>
 <small id="scopeHelp">Busca entre los juegos de los asistentes seleccionados.</small>
 <div id="groupOptions"><label>Disponibilidad<select id="scope"><option value="union">En la colección de cualquiera de los asistentes</option><option value="all">En la colección de todos los asistentes</option></select></label></div>
@@ -41,7 +46,8 @@
 <script type="module">
 const $=s=>document.querySelector(s),results=$('#results'),status=$('#status');
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
-let collections=read('meeple31collections',{}),queue=read('meeple31selected',[]),selected=[],general=read('meeple31general',[]),loaded=[],mode='group',pool=[],randomId=null;
+let collections=read('meeple31collections',{}),queue=read('meeple31selected',[]),selected=[],general=read('meeple31general',[]),loaded=[],mode='general',pool=[],randomId=null;
+let recentGroups=read('meeple31recentGroups',[]);if(!Array.isArray(recentGroups))recentGroups=[];
 let groups=[],activeGroup=null,pollCache={},pollLoading=false;const hydrated={},pollFailed=new Set();
 let searching=false,searchGeneration=0,searchPerformed=false;
 queue=[];selected=[];loaded=[];
@@ -95,7 +101,7 @@ async function hydrateGroup(groupId,users){
  }
  if(run===groupHydration&&activeGroup?.id===groupId){
   syncSelection();show();
-  status.textContent='Caché compartida consultada. Marca quién juega hoy.';
+  if(mode==='group')status.textContent='Colecciones del grupo consultadas.';
  }
 }
 
@@ -103,19 +109,32 @@ function closeMenus(){document.querySelectorAll('.group-menu[open],.member-menu[
 document.addEventListener('click',e=>{if(!e.target.closest('.group-menu,.member-menu'))closeMenus()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
 function drawGroups(){
- $('#groupPanel').open=groups.length===0;$('#groupsList').innerHTML=groups.map(g=>`<button type="button" class="${activeGroup?.id===g.id?'active':''}" data-group="${esc(g.id)}">${esc(g.name)} (${g.members.length})</button>`).join('')||'<p class="muted">Todavía no tienes grupos.</p>';
+ const order=new Map(recentGroups.map((id,i)=>[id,i]));
+ const ordered=[...groups].sort((a,b)=>(order.get(a.id)??1e9)-(order.get(b.id)??1e9));
+ $('#recentGroups').innerHTML=ordered.slice(0,3).map(g=>`<button type="button" class="${activeGroup?.id===g.id?'active':''}" data-recent="${esc(g.id)}">${esc(g.name)}</button>`).join('')||'<small class="muted">Crea un grupo para seleccionarlo aquí.</small>';
+ $('#recentGroups').querySelectorAll('[data-recent]').forEach(b=>b.onclick=()=>activeGroup?.id===b.dataset.recent?clearGroup():openGroup(b.dataset.recent));
+ $('#groupsList').innerHTML=ordered.map(g=>`<button type="button" class="${activeGroup?.id===g.id?'active':''}" data-group="${esc(g.id)}">${esc(g.name)} (${g.members.length})</button>`).join('')||'<p class="muted">Todavía no tienes grupos.</p>';
  $('#groupsList').querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>openGroup(b.dataset.group));
+ $('#attendeeMenu').classList.toggle('hide',!activeGroup);
+}
+function clearGroup(){
+ activeGroup=null;groupHydration++;queue=[];selected=[];loaded=[];
+ $('#activeGroup').classList.add('hide');$('#attendeeMenu').open=false;
+ $('#players').value='';drawGroups();people();setMode('general');runSearch();
 }
 function openGroup(id){
- activeGroup=groups.find(g=>g.id===id);if(!activeGroup)return;
- queue=[];selected=[];loaded=[];autoPlayers();
+ const g=groups.find(g=>g.id===id);if(!g)return;
+ if(activeGroup?.id===id){$('#groupPanel').open=false;return;}
+ activeGroup=g;
+ recentGroups=[id,...recentGroups.filter(x=>x!==id)].slice(0,3);
+ localStorage.setItem('meeple31recentGroups',JSON.stringify(recentGroups));
+ queue=membersOf();syncSelection();autoPlayers();
  $('#activeGroup').classList.remove('hide');$('#groupName').textContent=activeGroup.name;
- $('#progress').innerHTML='';drawGroups();drawMembers();people();refresh();
- status.textContent='Marca quién juega hoy.';
- // Releer la caché compartida de Supabase al abrir otro grupo.
- // Sin forzar BGG; sólo usuarios que ya tenían datos en este navegador.
- // Todos los miembros, también los que nunca se han abierto en este navegador.
- hydrateGroup(activeGroup.id,membersOf());
+ $('#progress').innerHTML='';drawGroups();drawMembers();people();
+ $('#groupPanel').open=false;$('#attendeeMenu').open=false;
+ setMode($('#collectionOnly').checked?'group':'general');
+ if(mode==='general')runSearch();
+ hydrateGroup(activeGroup.id,queue);
 }
 function drawMembers(){
  if(!activeGroup){$('#members').innerHTML='';return}
@@ -125,7 +144,7 @@ function drawMembers(){
  $('#members').querySelectorAll('[data-member-remove]').forEach(b=>b.onclick=async()=>{const u=b.dataset.memberRemove;if(!confirm('¿Eliminar '+u+' de este grupo?'))return;try{await groupApi('PATCH',{id:activeGroup.id,remove:u});activeGroup.members=activeGroup.members.filter(x=>norm(x)!==u);queue=queue.filter(x=>x!==u);syncSelection();autoPlayers();drawMembers();drawGroups();people();refresh()}catch(e){status.textContent=e.message}});
 }
 $('#renameGroup').onclick=async()=>{if(!activeGroup)return;const name=prompt('Nuevo nombre del grupo',activeGroup.name);closeMenus();if(name===null||!name.trim())return;try{await groupApi('PATCH',{id:activeGroup.id,name:name.trim()});activeGroup.name=name.trim();$('#groupName').textContent=activeGroup.name;await getGroups()}catch(e){status.textContent=e.message}};
-$('#deleteGroup').onclick=async()=>{if(!activeGroup||!confirm('¿Eliminar este grupo? No se borrarán las colecciones de sus usuarios.'))return;const id=activeGroup.id;closeMenus();try{await groupApi('DELETE',{id});if(activeGroup?.id===id){activeGroup=null;groupHydration++;queue=[];selected=[];loaded=[];autoPlayers();$('#activeGroup').classList.add('hide');refresh()}await getGroups()}catch(e){status.textContent=e.message}};
+$('#deleteGroup').onclick=async()=>{if(!activeGroup||!confirm('¿Eliminar este grupo? No se borrarán las colecciones de sus usuarios.'))return;const id=activeGroup.id;closeMenus();try{await groupApi('DELETE',{id});if(activeGroup?.id===id){clearGroup()}await getGroups()}catch(e){status.textContent=e.message}};
 $('#newGroup').onsubmit=async e=>{e.preventDefault();try{const g=await groupApi('POST',{name:new FormData(e.target).get('name')});e.target.reset();await getGroups();openGroup(g.id)}catch(x){status.textContent=x.message}};
 $('#addMember').onsubmit=async e=>{e.preventDefault();const u=norm(new FormData(e.target).get('username'));if(!/^[\w.-]{1,60}$/.test(u)){status.textContent='Usuario BGG no válido';return}try{await groupApi('PATCH',{id:activeGroup.id,username:u});if(!membersOf().includes(u))activeGroup.members.push(u);queue=[...new Set([...queue,u])];syncSelection();e.target.reset();autoPlayers();drawMembers();drawGroups();people();refresh()}catch(x){status.textContent=x.message}};
 function bestPlayers(g){const poll=pollCache[g.id];if(!poll||!poll.length)return [];const scores=poll.filter(x=>x.total>0);if(!scores.length)return [];const max=Math.max(...scores.map(x=>x.best/x.total));return scores.filter(x=>Math.abs(x.best/x.total-max)<1e-10).map(x=>x.players)}
@@ -144,7 +163,7 @@ const participation=g=>{const votes=personal(g).filter(x=>x.value!=null).length,
 const score=g=>{const r=personal(g).filter(x=>x.value!=null);return r.length?r.reduce((s,x)=>s+x.value,0)/r.length:null};
 function buildPool(){if(mode==='general'){pool=general.filter(g=>!isExpansion(g));return}const users=selected.filter(u=>collections[u]);const all=new Map();for(const u of users)for(const g of collections[u].games){if(!all.has(g.id))all.set(g.id,{...g,owners:[]});all.get(g.id).owners.push(u)}const groups=families([...all.values()]);pool=[...groups].map(([id,versions])=>{const base=versions.find(v=>v.id===id)||versions[0],owners=[...new Set(versions.flatMap(v=>v.owners))];return {...base,ids:[...new Set([id,...versions.map(v=>v.id)])],versions,owners}}).filter(g=>users.length&&($('#scope').value!=='all'||g.owners.length===users.length))}
 function people(){const pending=membersOf().filter(u=>!collections[u]).length;$('#loadUsers').disabled=loading||!pending;$('#loadUsers').textContent=pending?'📥 Cargar únicamente pendientes ('+pending+')':'✓ Todos los miembros cargados';}
-function filtered(){const p=+$('#players').value,lo=+$('#wmin').value,hi=+$('#wmax').value,t=+$('#time').value,r=+$('#rating').value,gr=+$('#groupRating').value;const minParticipation=mode==='group'?Number($('#participation').value):0;const name=normalizeName($('#gameName').value);return pool.filter(g=>(mode!=='group'||!name||normalizeName(g.name).includes(name))&&(!$('#perfect').checked||!p||perfect(g,p))&&(!minParticipation||participation(g).percentage>=minParticipation)&&(!p||(g.min!=null&&g.max!=null&&g.min<=p&&g.max>=p))&&(!lo||(g.weight!=null&&g.weight>=lo))&&(!hi||(g.weight!=null&&g.weight<=hi))&&(!t||(g.maxTime!=null&&g.maxTime<=t))&&(!r||(g.rating!=null&&g.rating>=r))&&(!gr||(score(g)!=null&&score(g)>=gr))).sort((a,b)=>{switch($('#sort').value){case'bgg':return (b.rating??-1)-(a.rating??-1);case'time':return (a.maxTime??Infinity)-(b.maxTime??Infinity);case'name':return a.name.localeCompare(b.name);default:return (score(b)??-1)-(score(a)??-1)||(b.rating??-1)-(a.rating??-1)}})}
+function filtered(){const p=+$('#players').value,lo=+$('#wmin').value,hi=+$('#wmax').value,t=+$('#time').value,r=+$('#rating').value,gr=+$('#groupRating').value;const minParticipation=mode==='group'?Number($('#participation').value):0;const name=normalizeName($('#gameName').value);return pool.filter(g=>(mode!=='group'||!name||normalizeName(g.name).includes(name))&&(!$('#perfect').checked||!p||perfect(g,p))&&(!minParticipation||participation(g).percentage>=minParticipation)&&(!p||(g.min!=null&&g.max!=null&&g.min<=p&&g.max>=p))&&(!lo||(g.weight!=null&&g.weight>=lo))&&(!hi||(g.weight!=null&&g.weight<=hi))&&(!t||(g.maxTime!=null&&g.maxTime<=t))&&(!r||(g.rating!=null&&g.rating>=r))&&(mode!=='group'||!gr||(score(g)!=null&&score(g)>=gr))).sort((a,b)=>{switch($('#sort').value){case'bgg':return (b.rating??-1)-(a.rating??-1);case'time':return (a.maxTime??Infinity)-(b.maxTime??Infinity);case'name':return a.name.localeCompare(b.name);default:return (score(b)??-1)-(score(a)??-1)||(b.rating??-1)-(a.rating??-1)}})}
 const pollHasBreakdown=p=>Array.isArray(p)&&p.every(x=>Number.isFinite(x.recommended)&&Number.isFinite(x.notRecommended));
 function playerRanking(g){
  const p=pollCache[g.id];
@@ -187,6 +206,31 @@ async function loadVisiblePolls(ids){
 }
 function render(){if(mode==='general'&&!searchPerformed){results.innerHTML='<p class="muted">Pulsa Buscar juegos para consultar BGG.</p>';return}const f=filtered(),show=randomId?f.filter(g=>g.id===randomId):f;results.innerHTML=`<p><b>${f.length}</b> juegos que cumplen los filtros ${randomId?'· Selección aleatoria':''}</p>`+show.slice(0,100).map(g=>{const part=participation(g);const ratings=(mode==='group'?personal(g):[]).map(r=>`<span>${esc(r.user)} <b>${r.value==null?'Sin nota':r.value.toFixed(2)}</b>${r.notes.length>1?' (media de '+r.notes.length+' versiones)':''}</span>`).join('');const versions=g.versions?.length>1?`<details><summary>${g.versions.length} juegos relacionados disponibles</summary>${g.versions.map(v=>`<small><a target="_blank" rel="noopener" href="https://boardgamegeek.com/boardgame/${v.id}">${esc(v.name)}</a> · ${v.owners.map(esc).join(', ')}${bestPlayers(v).length?' · Mejor BGG: '+bestPlayers(v).join(', '):''}</small>`).join('')}</details>`:'';return `<article class="card">${g.image?`<img alt="" src="${esc(g.image)}" referrerpolicy="no-referrer">`:''}<div class="grow"><a href="https://boardgamegeek.com/boardgame/${g.id}" target="_blank" rel="noopener"><strong>${esc(g.name)}</strong></a><small>${g.year??'—'} · ${g.min??'—'}–${g.max??'—'} jugadores · ${g.maxTime??'—'} min · Peso ${g.weight?.toFixed(2)??'—'}</small><div class="ratings"><span>BGG <b>${g.rating?.toFixed(2)??'—'}</b></span>${mode==='group'?`<span>Grupo <b>${score(g)?.toFixed(2)??'—'}</b></span><span>Votos <b>${part.votes}/${part.total}</b></span><span>Participación <b>${part.percentage.toFixed(0)}%</b></span>`:''}</div>${ratings?`<div class="ratings">${ratings}</div>`:''}${g.owners?`<small>Disponible: ${g.owners.map(esc).join(', ')}</small>`:''}${versions}${playerRanking(g)}</div></article>`}).join('')+(show.length>100?'<p>Se muestran los primeros 100. Afina los filtros para ver más.</p>':'');const visibleIds=show.slice(0,100).map(g=>g.id);const missing=visibleIds.filter(id=>!pollHasBreakdown(pollCache[id])&&!pollFailed.has(id));if(missing.length){results.querySelectorAll('.player-ranking').forEach(x=>{});loadVisiblePolls(missing);}}
 function refresh(){randomId=null;buildPool();render();if($('#perfect').checked&&$('#players').value)loadPolls()}
+
+const weightPresets={
+ filler:['','1.99'],
+ family:['2','2.50'],
+ medium:['2.51','3.65'],
+ heavy:['3.66','']
+};
+function syncWeightPresets(){
+ const min=$('#wmin').value,max=$('#wmax').value;
+ document.querySelectorAll('[data-weight]').forEach(b=>{
+  const [lo,hi]=weightPresets[b.dataset.weight];
+  const active=min===lo&&max===hi;
+  b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));
+ });
+}
+document.querySelectorAll('[data-weight]').forEach(b=>b.onclick=()=>{
+ const [lo,hi]=weightPresets[b.dataset.weight];
+ const same=$('#wmin').value===lo&&$('#wmax').value===hi;
+ $('#wmin').value=same?'':lo;$('#wmax').value=same?'':hi;
+ syncWeightPresets();refresh();
+});
+['wmin','wmax'].forEach(id=>$('#'+id).addEventListener('input',syncWeightPresets));
+$('#reset').addEventListener('click',syncWeightPresets);
+syncWeightPresets();
+
 function setMode(m){
  mode=m;searchGeneration++;searchPerformed=false;general=[];randomId=null;
  const group=m==='group';
@@ -196,10 +240,10 @@ function setMode(m){
  $('#generalHelp').classList.toggle('hide',group);
  $('#scopeHelp').textContent=group?'Busca entre los juegos de los asistentes seleccionados.':'Busca en BGG por nombre o explora los juegos populares y los ya guardados.';
  $('#sort').value=group?'group':'bgg';
- if(group){autoPlayers();status.textContent='Selecciona un grupo y marca quién juega hoy.';}else{status.textContent='El nombre es opcional. Pulsa Buscar juegos para consultar BGG.';}
+ if(group){autoPlayers();status.textContent='Consultando juegos del grupo…';}else{status.textContent='Consultando BGG…';}
  refresh();
 }
-$('#collectionOnly').onchange=()=>setMode($('#collectionOnly').checked?'group':'general');
+$('#collectionOnly').onchange=()=>{setMode($('#collectionOnly').checked&&activeGroup?'group':'general');if(mode==='general')runSearch();};
 $('#gameName').oninput=()=>{if(mode==='group')refresh();};
 async function runSearch(){
  pollFailed.clear();
@@ -272,5 +316,5 @@ async function loadUsers(users,force=false){
 $('#updateSelected').onclick=()=>{closeMenus();loadUsers([...queue],true)};
 $('#updateAll').onclick=()=>{closeMenus();loadUsers(membersOf(),true)};
 $('#loadUsers').onclick=()=>{closeMenus();loadUsers(membersOf().filter(u=>!collections[u]),false)};
-$('#perfect').onchange=refresh;$('#scope').onchange=refresh;$('#participation').onchange=refresh;document.querySelectorAll('.filters input,#sort').forEach(x=>x.oninput=refresh);$('#random').onclick=()=>{const f=filtered();if(f.length){randomId=f[Math.floor(Math.random()*f.length)].id;render()}};$('#reset').onclick=()=>{document.querySelectorAll('.filters input').forEach(x=>x.value='');$('#participation').value='0';$('#perfect').checked=false;autoPlayers();refresh()};setMode('group');people();getGroups();
+$('#perfect').onchange=refresh;$('#scope').onchange=refresh;$('#participation').onchange=refresh;document.querySelectorAll('.filters input,#sort').forEach(x=>x.oninput=refresh);$('#random').onclick=()=>{const f=filtered();if(f.length){randomId=f[Math.floor(Math.random()*f.length)].id;render()}};$('#reset').onclick=()=>{document.querySelectorAll('.filters input').forEach(x=>x.value='');$('#participation').value='0';$('#perfect').checked=false;autoPlayers();refresh()};setMode('general');people();getGroups().then(()=>{if(!activeGroup)runSearch()});
 </script></html>
